@@ -110,8 +110,16 @@
   #feuille > div { display: grid; gap: 16px; }
   .deux { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
   .deux .leger { min-height: 58px; border-radius: 20px; }
-  .version { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; min-height: 60px; }
-  .version h3 { font-size: 17px; }
+  .version { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 8px 0; }
+  .version + .version { border-top: 1px solid #ffffff1f; }
+  .version .titre { display: grid; grid-template-columns: 14px 1fr; gap: 12px; align-items: center; min-height: 56px;
+    text-align: left; font-weight: 400; }
+  .version .titre::before { content: ""; width: 8px; height: 8px; border: solid var(--teinte); border-width: 0 2.5px 2.5px 0;
+    transform: rotate(-45deg); transition: transform .2s; }
+  .version .titre[aria-expanded="true"]::before { transform: rotate(45deg); }
+  .version .titre:disabled::before { visibility: hidden; }
+  .version strong, .version .titre .discret { display: block; line-height: 1.3; }
+  .version ul { grid-column: 1 / -1; padding: 0 0 10px 44px; font-size: 16px; }
 
   /* Le jeu s'ouvre depuis son affiche. */
   #scene { position: fixed; inset: 0; z-index: 5; background: #000; will-change: clip-path; }
@@ -184,7 +192,7 @@ let catalogue = lire("catalogue", []);
 let enLigne = null, installation = null, dernierRendu = "";
 let partie = null;         // { id, scene, cadre, rideau }
 let onglet = "bibliotheque", jeuVu = null;
-let feuille = null;        // { id, contenu: "nouveautes" | "versions" }
+let feuille = null;        // { id, contenu: "nouveautes" | "versions", depliees }
 const erreurs = {}, affiches = new Map();
 
 // Le code QR ouvre l'adresse avec la clé après « # » : cette partie n'est jamais envoyée au serveur.
@@ -262,7 +270,9 @@ function montrerAvance() {
 
 /* --- Feuille du bas --- */
 function ouvrirFeuille(id, contenu) {
-  feuille = { id, contenu };
+  // La plus récente est dépliée d'office, les autres au toucher.
+  const derniere = listeJeux().find(j => j.id === id)?.versions[0];
+  feuille = { id, contenu, depliees: new Set([derniere?.numero]) };
   remplirFeuille();
   $("feuille").showModal();
   $("feuille").focus();
@@ -284,16 +294,29 @@ function remplirFeuille() {
       creer("button", { className: "plein", textContent: "Installer", onclick: () => lancer(v) })),
   ] : [
     creer("div", {}, creer("h2", { id: "feuille-titre", textContent: "Versions" }),
-      creer("p", { className: "discret", textContent: "Reviens à une ancienne version pour comparer." })),
-    ...jeu.versions.map(v => creer("div", { className: "version" },
-      creer("div", {}, creer("h3", { textContent: v.titre }),
-        creer("p", { className: "discret", textContent: `Version ${v.numero}, ${v.date}` })),
-      v.numero === jeu.installee?.numero ? creer("span", { className: "discret", textContent: "Installée" })
-        : creer("button", { className: "leger", textContent: "Installer", ariaLabel: `Installer la version ${v.numero}`,
-          onclick: () => lancer(v) }))),
+      creer("p", { className: "discret", textContent: "Touche une version pour voir ce qu'elle a apporté." })),
+    creer("div", {}, ...jeu.versions.map(v => ligneVersion(jeu, v, lancer))),
     creer("button", { className: "leger", textContent: "Fermer", onclick: fermerFeuille }),
   ];
   $("feuille").firstElementChild.replaceChildren(...contenu.filter(Boolean));
+}
+
+function ligneVersion(jeu, v, lancer) {
+  const deplie = feuille.depliees.has(v.numero), notes = v.nouveautes.length > 0;
+  const liste = notes && creer("ul", { id: `notes-${v.numero}`, hidden: !deplie },
+    ...v.nouveautes.map(t => creer("li", { textContent: t })));
+  const titre = creer("button", { className: "titre", disabled: !notes, ariaExpanded: String(deplie), onclick: () => {
+    liste.hidden = !liste.hidden;
+    titre.ariaExpanded = String(!liste.hidden);
+    feuille.depliees[liste.hidden ? "delete" : "add"](v.numero);
+  } }, creer("span", {}, creer("strong", { textContent: v.titre }),
+    creer("span", { className: "discret", textContent: `Version ${v.numero}, ${v.date}` })));
+  if (notes) titre.setAttribute("aria-controls", liste.id);
+  return creer("div", { className: "version" }, titre,
+    v.numero === jeu.installee?.numero ? creer("span", { className: "discret", textContent: "Installée" })
+      : creer("button", { className: "leger", textContent: "Installer", ariaLabel: `Installer la version ${v.numero}`,
+        onclick: () => lancer(v) }),
+    liste);
 }
 
 /* --- Écran --- */
