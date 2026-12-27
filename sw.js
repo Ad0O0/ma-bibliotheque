@@ -1,5 +1,5 @@
 // Permet d'ouvrir l'app sans réseau. Les jeux eux-mêmes sont rangés dans IndexedDB (stock.js).
-const COQUILLE = ["./", "jeu.html", "stock.js", "coffre.js", "affiche.js", "icone.png"];
+const COQUILLE = ["./", "jeu.html", "stock.js", "coffre.js", "affiche.js", "assets.js", "icone.png"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();

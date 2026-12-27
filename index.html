@@ -79,6 +79,34 @@
     font-weight: 700; font-size: 15px; transition: background-color .2s, color .2s; }
   .copie.faite .etat { background: var(--teinte); color: var(--encre); }
 
+  /* Assets : une catégorie à la fois, en grille */
+  #categories { flex: none; display: flex; gap: 8px; padding: 3px 22px; overflow-x: auto; scrollbar-width: none; }
+  #categories::-webkit-scrollbar { display: none; }
+  .puce { flex: none; min-height: 44px; padding: 0 17px; border-radius: 22px; background: var(--plan); font-size: 16px; }
+  .puce[aria-pressed="true"] { background: var(--teinte); color: var(--encre); }
+  #assets { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 14px; padding: 0 22px 18px; }
+  .asset { display: grid; gap: 8px; min-width: 0; text-align: left; transition: transform .15s; }
+  .asset:active { transform: scale(.97); }
+  .asset > span { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  .apercu { aspect-ratio: 1; border-radius: 24px; overflow: hidden; background: #e6e9f6; color: var(--encre); display: flex; }
+  .apercu img { width: 100%; height: 100%; padding: 12%; object-fit: contain; }
+  .apercu img.pixels { image-rendering: pixelated; }
+  .apercu i { flex: 1; }
+  .apercu p { margin: auto; padding: 12px; font-size: 14px; font-weight: 600; text-align: center; }
+  dialog .apercu { aspect-ratio: auto; height: min(38vh, 320px); }
+  .vide { grid-column: 1 / -1; align-self: center; display: grid; justify-items: center; gap: 12px; padding: 12px 20px;
+    text-align: center; }
+  #assets.rien { align-content: center; }
+  .vide svg { width: 116px; height: 116px; padding: 28px; border-radius: 36px; background: var(--plan); color: var(--teinte);
+    fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .vide h2 { font-size: 23px; font-weight: 800; }
+  .rangee { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rangee .puce { background: #ffffff1c; }
+  .rangee .puce[aria-pressed="true"] { background: var(--teinte); }
+  .couleur { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 22px;
+    background: #ffffff1c; font-size: 15px; }
+  .couleur i { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ffffff59; }
+
   /* Première ouverture */
   #ouverture { position: absolute; inset: 0; padding: 22px; display: grid; align-content: center; gap: 14px; }
   #ouverture h2 { font-size: 34px; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
@@ -153,6 +181,15 @@
       Avant, <button id="vers-copier">copie ta clé</button>.</p>
   </main>
 
+  <main id="page-assets" class="page" hidden>
+    <header>
+      <h1>Assets</h1>
+      <p id="etat-assets" class="discret"></p>
+    </header>
+    <div id="categories" role="group" aria-label="Catégories d'assets"></div>
+    <div id="assets"></div>
+  </main>
+
   <main id="page-copier" class="page" hidden>
     <header>
       <h1>Copier</h1>
@@ -174,10 +211,12 @@
 <script src="stock.js"></script>
 <script src="coffre.js"></script>
 <script src="affiche.js"></script>
+<script src="assets.js"></script>
 <script>
 /* Pour ajouter une catégorie : une ligne ici, et une <main id="page-…" class="page"> plus haut. */
 const ONGLETS = [
   { id: "bibliotheque", nom: "Bibliothèque", icone: '<path d="M3 4h4.5v16H3zM7.5 7H12v13H7.5zM14 6.2l4-1.1L22 19l-4 1.1z"/>' },
+  { id: "assets", nom: "Assets", icone: '<path d="M12 3l4.5 7.5h-9z"/><rect x="3.5" y="14" width="7" height="7" rx="1.5"/><circle cx="17" cy="17.5" r="3.5"/>' },
   { id: "copier", nom: "Copier", icone: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>' },
 ];
 
@@ -189,6 +228,7 @@ const ecrire = (cle, v) => localStorage.setItem(cle, JSON.stringify(v));
 
 /* installes : { idDuJeu: { nom, version } }, reportes : { idDuJeu: numéro mis de côté } */
 let catalogue = lire("catalogue", []);
+assets = lire("assets", []);
 let enLigne = null, installation = null, dernierRendu = "";
 let partie = null;         // { id, scene, cadre, rideau }
 let onglet = "bibliotheque", jeuVu = null;
@@ -280,6 +320,7 @@ function ouvrirFeuille(id, contenu) {
 const fermerFeuille = () => $("feuille").close();
 
 function remplirFeuille() {
+  if (feuille?.asset) return remplirAsset();
   const jeu = feuille && listeJeux().find(j => j.id === feuille.id);
   if (!jeu) return;
   const lancer = v => { fermerFeuille(); installer(jeu, v); };
@@ -341,6 +382,7 @@ function afficher() {
   for (const { id } of ONGLETS) $("page-" + id).hidden = !cle || id !== onglet;
   for (const b of $("onglets").children)
     b.dataset.id === onglet ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  afficherAssets();
   $("ajout").hidden = navigator.standalone !== false;
 
   const aFaire = jeux.filter(j => j.installee && miseAJour(j)).length;
@@ -390,6 +432,7 @@ async function verifier() {
     ecrire("catalogue", catalogue);
     $("cle-erreur").hidden = true;
     enLigne = true;
+    verifierAssets();
   } catch { enLigne = false; }
   afficher();
 }
@@ -430,7 +473,7 @@ async function installerMoteur(v, avance) {
 async function menage(installes, presents) {
   const versions = Object.entries(installes);
   const utiles = new Set(versions.flatMap(([id, i]) => [chemin(cheminJeu(id, i.version)), urlMoteur(i.version)]));
-  await oublierFichiers(presents.filter(u => !utiles.has(u)));
+  await oublierFichiers(presents.filter(u => !utiles.has(u) && !u.startsWith(chemin("assets/"))));
   const cache = await caches.open("moteur");
   for (const requete of await cache.keys())
     if (!versions.some(([, i]) => requete.url.includes(dossierMoteur(i.version)))) await cache.delete(requete);
