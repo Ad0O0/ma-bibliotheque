@@ -1,5 +1,5 @@
 // Permet d'ouvrir l'app sans réseau. Les jeux eux-mêmes sont rangés dans IndexedDB (stock.js).
-const COQUILLE = ["./", "jeu.html", "stock.js", "coffre.js", "icone.png"];
+const COQUILLE = ["./", "jeu.html", "stock.js", "coffre.js", "affiche.js", "icone.png"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -21,7 +21,7 @@ async function moteur(requete) {
 async function coquille(requete, url) {
   const cle = url.origin + url.pathname;
   const cache = await caches.open("coquille");
-  const enLigne = fetch(requete).then(async r => {
+  const enLigne = fetch(requete, { cache: "no-cache" }).then(async r => {
     if (r.ok) await cache.put(cle, r.clone());
     return r;
   });

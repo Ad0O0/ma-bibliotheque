@@ -24,6 +24,7 @@ const message = document.getElementById("message");
 function echec(e) {
   console.error(e);
   message.hidden = false;
+  parent.postMessage("pret", location.origin);
   message.textContent = "Le jeu n'a pas démarré : " + (e?.message || e || "erreur inconnue");
 }
 // Le moteur Godot charge ses fichiers avec fetch : on lui donne d'abord ceux déjà installés.
@@ -54,7 +55,7 @@ else {
     canvasResizePolicy: 2,
     focusCanvas: true,
     onExit: () => echec("il s'est arrêté"),
-  }).startGame().then(() => { message.hidden = true; }, echec);
+  }).startGame().then(() => { message.hidden = true; parent.postMessage("pret", location.origin); }, echec);
   document.head.append(script);
 }
 </script>

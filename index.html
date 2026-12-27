@@ -9,82 +9,170 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes jeux">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1c1f29">
+<meta name="theme-color" content="#0d1126">
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="icon" href="icone.png">
 <style>
+  :root { --encre: #0d1126; --clair: #f4f6ff; --doux: #b9bddb; --teinte: #4db5ff;
+    --sol: #0b1a33; --plan: #17305a;
+    --onglets: calc(66px + env(safe-area-inset-bottom)); --sortie: cubic-bezier(.2, .8, .2, 1); }
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; background: #1c1f29; color: #f2f4f8; overflow: hidden;
-    font: 17px/1.45 -apple-system, system-ui, sans-serif;
+  html, body { height: 100%; background: #0d1126; color: var(--clair); overflow: hidden;
+    font: 17px/1.4 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #app { position: fixed; inset: 0; background: var(--sol); transition: background-color .5s; }
   [hidden] { display: none !important; }
-  #accueil { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
-    padding: calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 28px); }
-  header { padding: 0 4px 20px; }
-  h1 { font-size: 30px; line-height: 1.15; }
-  h2 { font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; }
-  h3 { font-size: 17px; line-height: 1.3; }
-  .discret { color: #a4acbd; font-size: 15px; }
-  #ajout, #ouverture { margin-bottom: 16px; }
-  #jeux { display: grid; gap: 16px; }
-  .carte { background: #292e3d; border-radius: 18px; padding: 18px; display: grid; gap: 16px; }
-  .tete { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; }
-  .vignette { width: 56px; height: 56px; border-radius: 14px; display: grid; place-content: center;
-    font-size: 21px; font-weight: 700; color: #11141c; }
-  .maj { background: #1f4259; border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
-  .maj .discret { color: #b9d3e2; }
-  ul { padding-left: 20px; }
-  button { font: inherit; font-weight: 600; line-height: 1; min-height: 50px; padding: 0 18px;
-    border: 0; border-radius: 14px; background: #59bfff; color: #0c1a24; }
-  button.second { background: #ffffff1f; color: inherit; }
-  button:active { opacity: .7; }
-  button:disabled { opacity: .5; }
-  .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
-  progress { width: 100%; height: 8px; accent-color: #59bfff; }
-  summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between;
-    list-style: none; color: #c6cddb; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: ""; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor;
-    border-width: 0 2px 2px 0; transform: rotate(45deg); }
-  details[open] summary::after { transform: rotate(225deg); }
-  .version { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
-    padding: 12px 0; border-top: 1px solid #ffffff1a; }
-  .version button { min-height: 44px; font-size: 15px; }
-  input { font: inherit; width: 100%; min-height: 50px; padding: 0 14px; border-radius: 14px;
-    border: 1px solid #ffffff40; background: #1c1f29; color: inherit; -webkit-user-select: text; user-select: text; }
-  form { display: grid; gap: 12px; }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
-  #menu { position: fixed; z-index: 2; right: 12px; top: calc(env(safe-area-inset-top) + 4px);
-    min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; background: #0009; color: #fff; }
-  #menu.alerte { background: #59bfff; color: #0c1a24; }
+  h1 { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+  h2, h3 { line-height: 1.2; text-wrap: balance; }
+  .discret { color: var(--doux); font-size: 15px; }
+  button { font: inherit; font-weight: 700; line-height: 1.1; color: inherit; border: 0; background: none; padding: 0;
+    touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--teinte); outline-offset: 3px; }
+  .plein { min-height: 58px; padding: 0 22px; border-radius: 20px; background: #fff; color: var(--encre); font-size: 19px;
+    transition: transform .15s; }
+  .plein:active { transform: scale(.97); }
+  .plein:disabled { background: #ffffff30; color: #fff; }
+  .leger { min-height: 48px; padding: 0 18px; border-radius: 16px; background: #ffffff1c; }
+  .leger:active { background: #ffffff33; }
+  .leger:disabled { opacity: .5; }
+
+  .page { position: absolute; inset: 0 0 var(--onglets); padding-top: calc(env(safe-area-inset-top) + 18px);
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .page > header { padding: 0 22px; }
+  .page.arrive { animation: arrive .28s var(--sortie); }
+  @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
+
+  /* Bibliothèque : une affiche par jeu, on glisse de l'une à l'autre. */
+  #jeux { flex: 1; min-height: 390px; display: flex; gap: 12px; padding: 0 22px; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scroll-padding: 0 22px; scrollbar-width: none; }
+  #jeux::-webkit-scrollbar { display: none; }
+  .jeu { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; }
+  #jeux.plusieurs .jeu { flex-basis: calc(100% - 22px); }
+  .affiche { position: relative; flex: 1; min-height: 220px; border-radius: 32px; overflow: hidden; isolation: isolate;
+    transform: translateZ(0); }
+  .toile { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-x; }
+  .affiche .texte { position: absolute; inset: 22px 22px auto; color: var(--encre); pointer-events: none; z-index: 2; }
+  .affiche h2 { font-size: clamp(38px, 12.5vw, 58px); font-weight: 900; line-height: .95; letter-spacing: -.035em;
+    overflow-wrap: anywhere; }
+  .affiche p { margin-top: 10px; font-weight: 700; font-size: 16px; }
+  /* Un jeu pas encore installé est décoloré ; la couleur monte pendant l'installation. */
+  .voile { position: absolute; inset: 0 0 auto; height: 100%; z-index: 1; pointer-events: none; background: #c9cedd80;
+    -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1); transition: height .35s var(--sortie); }
+  .nouveau { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 60px;
+    padding: 8px 8px 8px 18px; border-radius: 20px; background: var(--plan); text-align: left; }
+  .nouveau small { display: block; font-size: 14px; font-weight: 600; color: var(--teinte); }
+  .nouveau .voir { padding: 14px 18px; border-radius: 14px; background: var(--teinte); color: var(--encre); }
+  .nouveau span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .gestes { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .gestes .leger { min-height: 58px; border-radius: 20px; }
+  .erreur { font-size: 15px; color: #ffb3b3; }
+  .astuce { margin: 0 22px 14px; padding: 16px 18px; border-radius: 20px; background: var(--plan); font-size: 15px; }
+  .astuce button { text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
+
+  /* Copier */
+  .copies { display: grid; gap: 12px; padding: 0 22px; }
+  .copie { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; width: 100%; padding: 20px;
+    border-radius: 24px; background: var(--plan); text-align: left; font-weight: 400; transition: transform .15s; }
+  .copie:active { transform: scale(.98); }
+  .copie strong { display: block; font-size: 20px; }
+  .copie .etat { min-width: 92px; padding: 13px 14px; border-radius: 14px; background: #ffffff1c; text-align: center;
+    font-weight: 700; font-size: 15px; transition: background-color .2s, color .2s; }
+  .copie.faite .etat { background: var(--teinte); color: var(--encre); }
+
+  /* Première ouverture */
+  #ouverture { position: absolute; inset: 0; padding: 22px; display: grid; align-content: center; gap: 14px; }
+  #ouverture h2 { font-size: 34px; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+  input { font: inherit; width: 100%; min-height: 56px; padding: 0 16px; border-radius: 18px; border: 2px solid #ffffff38;
+    background: #0003; color: inherit; -webkit-user-select: text; user-select: text; }
+
+  /* Onglets du bas */
+  #onglets { position: absolute; inset: auto 0 0; height: var(--onglets); padding: 7px 12px env(safe-area-inset-bottom);
+    display: flex; background: var(--sol); border-top: 1px solid #ffffff14; transition: background-color .5s; }
+  #onglets button { flex: 1; display: grid; justify-items: center; align-content: start; gap: 3px; font-size: 12px;
+    color: var(--doux); }
+  #onglets i { width: 62px; height: 32px; border-radius: 16px; display: grid; place-content: center;
+    transition: background-color .25s, color .25s; }
+  #onglets svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round;
+    stroke-linecap: round; }
+  #onglets [aria-current] { color: var(--clair); }
+  #onglets [aria-current] i { background: var(--teinte); color: var(--encre); }
+
+  /* Feuille du bas : nouveautés et versions */
+  dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 560px; max-height: 82%; margin: 0 auto; border: 0;
+    padding: 26px 22px calc(env(safe-area-inset-bottom) + 20px); border-radius: 32px 32px 0 0; background: var(--plan);
+    color: inherit; overflow-y: auto; overscroll-behavior: contain; }
+  dialog[open] { animation: monte .38s var(--sortie); }
+  dialog:focus { outline: none; }
+  dialog::backdrop { background: #05071299; }
+  @keyframes monte { from { transform: translateY(100%); } }
+  dialog h2 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; }
+  dialog ul { padding-left: 20px; display: grid; gap: 6px; }
+  #feuille > div { display: grid; gap: 16px; }
+  .deux { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+  .deux .leger { min-height: 58px; border-radius: 20px; }
+  .version { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; min-height: 60px; }
+  .version h3 { font-size: 17px; }
+
+  /* Le jeu s'ouvre depuis son affiche. */
+  #scene { position: fixed; inset: 0; z-index: 5; background: #000; will-change: clip-path; }
+  #scene iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #rideau { position: absolute; inset: 0; background: var(--teinte); transition: opacity .35s; pointer-events: none; }
+  #rideau.leve { opacity: 0; }
+  #menu { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 4px); min-height: 44px; padding: 0 17px;
+    border-radius: 22px; font-size: 15px; background: #000a; color: #fff; }
+  #menu.alerte { background: var(--teinte); color: var(--encre); }
+
+  @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<main id="accueil">
-  <header>
-    <h1>Mes jeux</h1>
-    <p id="etat" class="discret" role="status">Recherche de nouveautés…</p>
-  </header>
-  <form id="ouverture" class="carte" hidden>
-    <h2>Ouvrir ma bibliothèque</h2>
+<div id="app">
+  <form id="ouverture" hidden>
+    <h2>Ouvre ta bibliothèque</h2>
     <label for="cle" class="discret">Colle ta clé. Elle reste sur ce téléphone.</label>
     <input id="cle" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-    <p id="cle-erreur" role="alert" hidden></p>
-    <button>Ouvrir</button>
+    <p id="cle-erreur" class="erreur" role="alert" hidden></p>
+    <button class="plein">Ouvrir</button>
   </form>
-  <section id="ajout" class="carte" hidden>
-    <h2>Ajoute l'app à l'écran d'accueil</h2>
-    <p>Touche Partager, puis « Sur l'écran d'accueil ». Installe tes jeux depuis cette nouvelle icône.</p>
-    <p class="discret">Si l'app te demande ta clé, copie-la d'abord ici.</p>
-    <button class="second" id="copier">Copier ma clé</button>
-  </section>
-  <div id="jeux"></div>
-</main>
-<button id="menu" hidden>Menu</button>
+
+  <main id="page-bibliotheque" class="page" hidden>
+    <header>
+      <h1>Bibliothèque</h1>
+      <p id="etat" class="discret" role="status"></p>
+    </header>
+    <div id="jeux"></div>
+    <p id="ajout" class="astuce" hidden>Pour l'avoir comme une vraie app : touche Partager, puis « Sur l'écran d'accueil ».
+      Avant, <button id="vers-copier">copie ta clé</button>.</p>
+  </main>
+
+  <main id="page-copier" class="page" hidden>
+    <header>
+      <h1>Copier</h1>
+      <p class="discret">Un toucher suffit. Garde ces infos pour toi : elles ouvrent toute ta bibliothèque.</p>
+    </header>
+    <div class="copies">
+      <button class="copie" data-copie="cle"><span><strong>Ma clé</strong>
+        <span class="discret">À coller si l'app te la demande.</span></span><span class="etat">Copier</span></button>
+      <button class="copie" data-copie="lien"><span><strong>Mon lien privé</strong>
+        <span class="discret">Pour ouvrir la bibliothèque sur un autre appareil.</span></span><span class="etat">Copier</span></button>
+    </div>
+  </main>
+
+  <nav id="onglets" aria-label="Catégories" hidden></nav>
+</div>
+
+<dialog id="feuille" tabindex="-1" aria-labelledby="feuille-titre"><div></div></dialog>
 
 <script src="stock.js"></script>
 <script src="coffre.js"></script>
+<script src="affiche.js"></script>
 <script>
+/* Pour ajouter une catégorie : une ligne ici, et une <main id="page-…" class="page"> plus haut. */
+const ONGLETS = [
+  { id: "bibliotheque", nom: "Bibliothèque", icone: '<path d="M3 4h4.5v16H3zM7.5 7H12v13H7.5zM14 6.2l4-1.1L22 19l-4 1.1z"/>' },
+  { id: "copier", nom: "Copier", icone: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>' },
+];
+
 const $ = id => document.getElementById(id);
 const lire = (cle, defaut) => {
   try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; }
@@ -94,8 +182,10 @@ const ecrire = (cle, v) => localStorage.setItem(cle, JSON.stringify(v));
 /* installes : { idDuJeu: { nom, version } }, reportes : { idDuJeu: numéro mis de côté } */
 let catalogue = lire("catalogue", []);
 let enLigne = null, installation = null, dernierRendu = "";
-let partie = null; // { id, cadre }
-const erreurs = {}, ouverts = new Set();
+let partie = null;         // { id, scene, cadre, rideau }
+let onglet = "bibliotheque", jeuVu = null;
+let feuille = null;        // { id, contenu: "nouveautes" | "versions" }
+const erreurs = {}, affiches = new Map();
 
 // Le code QR ouvre l'adresse avec la clé après « # » : cette partie n'est jamais envoyée au serveur.
 let cle = decodeURIComponent(location.hash.match(/^#cle=(.+)$/)?.[1] ?? "") || lire("cle", "");
@@ -126,87 +216,137 @@ function miseAJour(jeu) {
   return lire("reportes", {})[jeu.id] === derniere.numero ? null : derniere;
 }
 
-function vignette(jeu) {
-  const teintes = ["#59bfff", "#ffb454", "#8fdc7d", "#d79bff", "#ff8f8f", "#6fe0d0"];
-  const somme = [...jeu.id].reduce((t, c) => t + c.charCodeAt(0), 0);
-  const initiales = jeu.nom.split(/\s+/).slice(0, 2).map(m => m[0].toUpperCase()).join("");
-  const e = creer("div", { className: "vignette", textContent: initiales, ariaHidden: "true" });
-  e.style.background = teintes[somme % teintes.length];
+function poids(v) {
+  const moteurPresent = Object.values(lire("installes", {})).some(i => i.version.moteur === v.moteur);
+  return octets(v.taille + (moteurPresent ? 0 : v.taille_moteur_gz));
+}
+
+function fiche(jeu) {
+  const { installee } = jeu;
+  const nouvelle = miseAJour(jeu), derniere = jeu.versions[0];
+  const enCours = installation?.id === jeu.id, occupe = Boolean(installation);
+  if (!affiches.has(jeu.id)) affiches.set(jeu.id, new Affiche(jeu.id));
+
+  const affiche = creer("div", { className: "affiche" }, affiches.get(jeu.id).toile,
+    (!installee || enCours) && creer("div", { className: "voile" }),
+    creer("div", { className: "texte" }, creer("h2", { textContent: jeu.nom }),
+      creer("p", { textContent: installee ? `Version ${installee.numero}` : "Nouveau jeu" })));
+
+  const principal = enCours
+    ? creer("button", { className: "plein avance", disabled: true, textContent: "Installation…" })
+    : installee
+      ? creer("button", { className: "plein", textContent: "Jouer", disabled: occupe, onclick: () => jouer(jeu, affiche) })
+      : creer("button", { className: "plein", textContent: `Installer, ${poids(derniere)}`, disabled: occupe,
+        onclick: () => installer(jeu, derniere) });
+
+  const e = creer("article", { className: "jeu" }, affiche,
+    installee && nouvelle && !enCours && creer("button", { className: "nouveau", disabled: occupe,
+      onclick: () => ouvrirFeuille(jeu.id, "nouveautes") },
+      creer("span", {}, creer("small", { textContent: "Mise à jour prête" }), nouvelle.titre),
+      creer("span", { className: "voir", textContent: "Voir" })),
+    erreurs[jeu.id] && creer("p", { className: "erreur", role: "alert", textContent: erreurs[jeu.id] }),
+    creer("div", { className: "gestes" }, principal,
+      jeu.versions.length > 0 && creer("button", { className: "leger", textContent: "Versions", disabled: occupe,
+        onclick: () => ouvrirFeuille(jeu.id, "versions") })));
+  e.dataset.id = jeu.id;
   return e;
 }
 
-function carte(jeu) {
-  const { installee } = jeu;
-  const nouvelle = miseAJour(jeu);
-  const occupe = Boolean(installation);
-  const enCours = installation?.id === jeu.id;
-  const moteurPresent = Object.values(lire("installes", {})).some(i => i.version.moteur === nouvelle?.moteur);
+function montrerAvance() {
+  const e = installation && document.querySelector(`.jeu[data-id="${installation.id}"]`);
+  if (!e) return;
+  const part = Math.min(installation.avance, 1);
+  e.querySelector(".voile").style.height = (1 - part) * 100 + "%";
+  e.querySelector(".avance").textContent = `Installation, ${Math.round(part * 100)} %`;
+}
 
-  const proposition = nouvelle && creer("section", { className: "maj" },
-    creer("p", { className: "discret", textContent:
-      `${installee ? "Mise à jour" : "Nouveau jeu"}, version ${nouvelle.numero}, ${nouvelle.date}` }),
-    creer("h3", { textContent: nouvelle.titre }),
-    nouvelle.nouveautes.length && creer("ul", {},
-      ...nouvelle.nouveautes.map(t => creer("li", { textContent: t }))),
-    creer("p", { className: "discret", textContent: moteurPresent ? octets(nouvelle.taille)
-      : octets(nouvelle.taille + nouvelle.taille_moteur_gz) + ", dont le moteur à charger une seule fois" }),
-    creer("div", { className: "actions" },
-      installee && creer("button", { className: "second", textContent: "Plus tard", disabled: occupe,
-        onclick: () => reporter(jeu.id, nouvelle.numero) }),
-      creer("button", { textContent: "Installer", disabled: occupe, onclick: () => installer(jeu, nouvelle) })));
+/* --- Feuille du bas --- */
+function ouvrirFeuille(id, contenu) {
+  feuille = { id, contenu };
+  remplirFeuille();
+  $("feuille").showModal();
+  $("feuille").focus();
+}
+const fermerFeuille = () => $("feuille").close();
 
-  // Les autres versions : revenir en arrière, ou installer celle qu'on avait mise de côté.
-  const autres = jeu.versions.filter(v => v !== nouvelle);
-  const historique = autres.length > 0 && creer("details", { open: ouverts.has(jeu.id),
-    ontoggle: e => ouverts[e.target.open ? "add" : "delete"](jeu.id) },
-    creer("summary", { textContent: `Versions (${autres.length})` }),
-    ...autres.map(v => creer("div", { className: "version" },
+function remplirFeuille() {
+  const jeu = feuille && listeJeux().find(j => j.id === feuille.id);
+  if (!jeu) return;
+  const lancer = v => { fermerFeuille(); installer(jeu, v); };
+  const v = jeu.versions[0];
+  const contenu = feuille.contenu === "nouveautes" ? [
+    creer("div", {}, creer("h2", { id: "feuille-titre", textContent: v.titre }),
+      creer("p", { className: "discret", textContent: `Version ${v.numero}, ${v.date}, ${poids(v)}` })),
+    v.nouveautes.length && creer("ul", {}, ...v.nouveautes.map(t => creer("li", { textContent: t }))),
+    creer("div", { className: "deux" },
+      creer("button", { className: "leger", textContent: "Plus tard",
+        onclick: () => { fermerFeuille(); reporter(jeu.id, v.numero); } }),
+      creer("button", { className: "plein", textContent: "Installer", onclick: () => lancer(v) })),
+  ] : [
+    creer("div", {}, creer("h2", { id: "feuille-titre", textContent: "Versions" }),
+      creer("p", { className: "discret", textContent: "Reviens à une ancienne version pour comparer." })),
+    ...jeu.versions.map(v => creer("div", { className: "version" },
       creer("div", {}, creer("h3", { textContent: v.titre }),
         creer("p", { className: "discret", textContent: `Version ${v.numero}, ${v.date}` })),
-      v.numero === installee?.numero ? creer("span", { className: "discret", textContent: "Installée" })
-        : creer("button", { className: "second", textContent: "Installer", disabled: occupe,
-          ariaLabel: `Installer la version ${v.numero}`, onclick: () => installer(jeu, v) }))));
+      v.numero === jeu.installee?.numero ? creer("span", { className: "discret", textContent: "Installée" })
+        : creer("button", { className: "leger", textContent: "Installer", ariaLabel: `Installer la version ${v.numero}`,
+          onclick: () => lancer(v) }))),
+    creer("button", { className: "leger", textContent: "Fermer", onclick: fermerFeuille }),
+  ];
+  $("feuille").firstElementChild.replaceChildren(...contenu.filter(Boolean));
+}
 
-  return creer("article", { className: "carte" },
-    creer("div", { className: "tete" }, vignette(jeu), creer("div", {},
-      creer("h2", { textContent: jeu.nom }),
-      creer("p", { className: "discret", textContent: installee
-        ? `Version ${installee.numero}, ${installee.titre}` : "Pas encore installé" }))),
-    proposition,
-    enCours && creer("p", { textContent: `Installation de la version ${installation.numero}…` }),
-    enCours && creer("progress", { id: "progres", max: 1, value: installation.avance, ariaLabel: "Installation" }),
-    erreurs[jeu.id] && creer("p", { role: "alert", textContent: erreurs[jeu.id] }),
-    installee && creer("button", { textContent: "Jouer", className: nouvelle ? "second" : "", disabled: occupe,
-      onclick: () => jouer(jeu) }),
-    historique);
+/* --- Écran --- */
+function choisirOnglet(id) {
+  if (id !== onglet) $("page-" + id).classList.add("arrive");
+  onglet = id;
+  afficher();
+}
+
+function teinter(id) {
+  jeuVu = id;
+  const { fond, sol, plan } = palette(id), style = document.documentElement.style;
+  style.setProperty("--teinte", fond);
+  style.setProperty("--sol", sol);
+  style.setProperty("--plan", plan);
 }
 
 function afficher() {
   const jeux = listeJeux();
-  const aFaire = jeux.filter(miseAJour).length;
-  const enAttente = jeux.some(j => j.versions[0]?.numero > (j.installee?.numero ?? 0));
   $("ouverture").hidden = Boolean(cle);
-  $("ajout").hidden = !cle || navigator.standalone !== false;
-  $("etat").textContent = !cle ? "Cette bibliothèque est privée."
-    : enLigne === null ? "Recherche de nouveautés…"
+  $("onglets").hidden = !cle;
+  for (const { id } of ONGLETS) $("page-" + id).hidden = !cle || id !== onglet;
+  for (const b of $("onglets").children)
+    b.dataset.id === onglet ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  $("ajout").hidden = navigator.standalone !== false;
+
+  const aFaire = jeux.filter(j => j.installee && miseAJour(j)).length;
+  const aInstaller = jeux.filter(j => !j.installee).length;
+  $("etat").textContent = enLigne === null ? "Recherche de nouveautés…"
     : !enLigne ? "Hors ligne. Tes jeux installés restent jouables."
-    : !jeux.length ? "Aucun jeu publié pour l'instant."
-    : aFaire ? `${aFaire} ${aFaire > 1 ? "installations proposées" : "installation proposée"}.`
-    : enAttente ? "Une version plus récente t'attend dans « Versions »."
-    : "Tout est à jour.";
+    : !jeux.length ? "Ton premier jeu apparaîtra ici dès sa publication."
+    : aFaire ? (aFaire > 1 ? `${aFaire} mises à jour prêtes` : "Une mise à jour prête")
+    : aInstaller ? (aInstaller > 1 ? `${aInstaller} nouveaux jeux à installer` : "Un nouveau jeu à installer")
+    : jeux.some(j => j.versions[0]?.numero > j.installee.numero) ? "Une version plus récente est dans « Versions »"
+    : "Tout est à jour";
 
   if (partie) {
     const jeu = jeux.find(j => j.id === partie.id);
     const alerte = Boolean(jeu && miseAJour(jeu));
-    $("menu").classList.toggle("alerte", alerte);
-    $("menu").textContent = alerte ? "Mise à jour" : "Menu";
+    partie.menu.classList.toggle("alerte", alerte);
+    partie.menu.textContent = alerte ? "Mise à jour" : "Menu";
   }
 
   // On ne redessine que si quelque chose a changé, pour ne pas gêner un geste en cours.
   const rendu = JSON.stringify([jeux, lire("reportes", {}), installation && [installation.id, installation.numero], erreurs]);
   if (rendu === dernierRendu) return;
   dernierRendu = rendu;
-  $("jeux").replaceChildren(...jeux.map(carte));
+  const place = $("jeux").scrollLeft;
+  $("jeux").classList.toggle("plusieurs", jeux.length > 1);
+  $("jeux").replaceChildren(...jeux.map(fiche));
+  $("jeux").scrollLeft = place;
+  if (jeux.length && !jeux.some(j => j.id === jeuVu)) teinter(jeux[0].id);
+  if ($("feuille").open) remplirFeuille();
 }
 
 async function verifier() {
@@ -282,7 +422,7 @@ async function installer(jeu, v) {
   const avance = n => {
     recu += n;
     installation.avance = recu / total;
-    if ($("progres")) $("progres").value = installation.avance;
+    montrerAvance();
   };
   try {
     // Demande à iOS de ne pas effacer les jeux quand la place manque.
@@ -308,41 +448,102 @@ async function installer(jeu, v) {
   afficher();
 }
 
-function jouer(jeu) {
-  const v = jeu.installee;
+/* --- Partie --- */
+function jouer(jeu, affiche) {
+  const v = jeu.installee, r = affiche.getBoundingClientRect();
+  teinter(jeu.id);
   const cadre = creer("iframe", { title: jeu.nom,
     src: "jeu.html?" + new URLSearchParams({ fichier: cheminJeu(jeu.id, v), moteur: v.moteur }) });
-  cadre.onload = () => cadre.contentWindow?.focus();
-  partie = { id: jeu.id, cadre };
-  document.body.append(cadre);
-  $("accueil").hidden = true;
-  $("menu").hidden = false;
+  const rideau = creer("div", { id: "rideau" });
+  const menu = creer("button", { id: "menu", textContent: "Menu", onclick: quitter });
+  const scene = creer("div", { id: "scene" }, cadre, rideau, menu);
+  partie = { id: jeu.id, scene, cadre, rideau, menu };
+  document.body.append(scene);
+  const depart = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 32px)`;
+  partie.depart = depart;
+  if (!calme.matches)
+    scene.animate([{ clipPath: depart }, { clipPath: "inset(0 round 0)" }], { duration: 480, easing: "cubic-bezier(.6, 0, .1, 1)" });
+  // Si le jeu ne répond pas, on lève quand même le rideau pour laisser voir son message.
+  partie.secours = setTimeout(leverRideau, 12000);
   afficher();
 }
 
+function leverRideau() {
+  if (!partie) return;
+  clearTimeout(partie.secours);
+  partie.rideau.classList.add("leve");
+  partie.cadre.contentWindow?.focus();
+}
+addEventListener("message", e => {
+  if (e.origin === location.origin && e.source === partie?.cadre.contentWindow && e.data === "pret") leverRideau();
+});
+
 function quitter() {
-  partie?.cadre.remove();
+  if (!partie) return;
+  const { scene, depart, secours, cadre } = partie;
+  clearTimeout(secours);
   partie = null;
-  $("accueil").hidden = false;
-  $("menu").hidden = true;
+  const retirer = () => { cadre.remove(); scene.remove(); };
+  if (calme.matches) retirer();
+  else scene.animate([{ clipPath: "inset(0 round 0)", opacity: 1 }, { clipPath: depart, opacity: 0 }],
+    { duration: 320, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished.finally(retirer);
   verifier();
 }
 
-$("menu").onclick = quitter;
-document.addEventListener("visibilitychange", () => { if (!document.hidden) verifier(); });
-window.addEventListener("online", verifier);
-setInterval(() => { if (!document.hidden) verifier(); }, 120000);
+/* --- Animation des affiches visibles --- */
+let avant = 0;
+function animer(maintenant) {
+  requestAnimationFrame(animer);
+  const delta = Math.min((maintenant - avant) / 1000, .05);
+  avant = maintenant;
+  if (partie || onglet !== "bibliotheque" || !cle) return;
+  for (const a of affiches.values()) {
+    if (!a.toile.isConnected) continue;
+    const r = a.toile.getBoundingClientRect();
+    if (r.right > 0 && r.left < innerWidth) a.dessiner(calme.matches && !a.tirs.length ? 0 : delta);
+  }
+}
+requestAnimationFrame(animer);
+
+$("jeux").addEventListener("scroll", () => {
+  const milieu = innerWidth / 2;
+  const e = [...$("jeux").children].find(e => { const r = e.getBoundingClientRect(); return r.left <= milieu && r.right >= milieu; });
+  if (e && e.dataset.id !== jeuVu) teinter(e.dataset.id);
+}, { passive: true });
+
+$("onglets").append(...ONGLETS.map(o => {
+  const b = creer("button", { onclick: () => choisirOnglet(o.id) });
+  b.dataset.id = o.id;
+  b.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${o.icone}</svg></i>`;
+  b.append(o.nom);
+  return b;
+}));
+$("vers-copier").onclick = () => choisirOnglet("copier");
+
+for (const b of document.querySelectorAll(".copie")) b.onclick = async () => {
+  const etat = b.querySelector(".etat");
+  try {
+    await navigator.clipboard.writeText(b.dataset.copie === "cle" ? cle
+      : location.origin + location.pathname + "#cle=" + encodeURIComponent(cle));
+    b.classList.add("faite");
+    etat.textContent = "Copié";
+  } catch { etat.textContent = "Réessaie"; }
+  clearTimeout(b.retour);
+  b.retour = setTimeout(() => { b.classList.remove("faite"); etat.textContent = "Copier"; }, 2000);
+};
+
+$("feuille").addEventListener("click", e => { if (e.target === $("feuille")) fermerFeuille(); });
+$("feuille").addEventListener("close", () => { feuille = null; });
 $("ouverture").onsubmit = e => {
   e.preventDefault();
   cle = $("cle").value.trim().replace(/^.*#cle=/, "");
   ecrire("cle", cle);
   verifier();
 };
-$("copier").onclick = async () => {
-  await navigator.clipboard.writeText(cle);
-  $("copier").textContent = "Clé copiée";
-};
-navigator.serviceWorker?.register("sw.js");
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verifier(); });
+window.addEventListener("online", verifier);
+setInterval(() => { if (!document.hidden) verifier(); }, 120000);
+navigator.serviceWorker?.register("sw.js").catch(console.warn);
 afficher();
 verifier();
 </script>
