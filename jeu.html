@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Jeu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #f2f4f8;
+    font: 17px/1.45 -apple-system, system-ui, sans-serif; touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; outline: none; touch-action: none; }
+  #message { position: fixed; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; }
+  #message[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<p id="message">Chargement…</p>
+<script src="stock.js"></script>
+<script>
+const p = new URLSearchParams(location.search);
+const fichier = p.get("fichier"), moteur = p.get("moteur");
+const message = document.getElementById("message");
+function echec(e) {
+  console.error(e);
+  message.hidden = false;
+  message.textContent = "Le jeu n'a pas démarré : " + (e?.message || e || "erreur inconnue");
+}
+// Le moteur Godot charge ses fichiers avec fetch : on lui donne d'abord ceux déjà installés.
+const reseau = window.fetch.bind(window);
+window.fetch = async (demande, options) => {
+  const url = new URL(demande.url || demande, location.href);
+  if (/\.(wasm|pck)$/.test(url.pathname)) {
+    const contenu = await lireFichier(url.pathname).catch(() => null);
+    if (contenu) return new Response(contenu, { headers: {
+      "Content-Type": url.pathname.endsWith(".wasm") ? "application/wasm" : "application/octet-stream",
+      "Content-Length": contenu.byteLength } });
+  }
+  return reseau(demande, options);
+};
+// Bloque le zoom et le défilement de Safari pendant le jeu.
+for (const nom of ["gesturestart", "touchmove"])
+  document.addEventListener(nom, e => e.preventDefault(), { passive: false });
+
+if (!/^jeux\/[a-z0-9-]+\/\d+\.pck$/.test(fichier) || !/^[\w.-]+$/.test(moteur)) echec("version inconnue");
+else {
+  const script = document.createElement("script");
+  script.src = `moteur/${moteur}/godot.js`;
+  script.onerror = () => echec("moteur introuvable, réinstalle ce jeu");
+  script.onload = () => new Engine({
+    canvas: document.getElementById("canvas"),
+    executable: `moteur/${moteur}/godot`,
+    mainPack: fichier,
+    canvasResizePolicy: 2,
+    focusCanvas: true,
+    onExit: () => echec("il s'est arrêté"),
+  }).startGame().then(() => { message.hidden = true; }, echec);
+  document.head.append(script);
+}
+</script>
+</body>
+</html>
