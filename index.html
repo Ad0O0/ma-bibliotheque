@@ -154,7 +154,8 @@
   #scene iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   #rideau { position: absolute; inset: 0; background: var(--teinte); transition: opacity .35s; pointer-events: none; }
   #rideau.leve { opacity: 0; }
-  #menu { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 4px); min-height: 44px; padding: 0 17px;
+  /* À gauche du coin, laissé libre pour le bouton pause des jeux. */
+  #menu { position: absolute; right: calc(11.2vw + 6px); top: calc(env(safe-area-inset-top) + 4px); min-height: 44px; padding: 0 17px;
     border-radius: 22px; font-size: 15px; background: #000a; color: #fff; }
   #menu.alerte { background: var(--teinte); color: var(--encre); }
 
