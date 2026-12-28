@@ -65,6 +65,15 @@
   .nouveau span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .gestes { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
   .gestes .leger { min-height: 58px; border-radius: 20px; }
+  .demande { min-height: 48px; padding: 0 18px; border-radius: 16px; font-size: 16px; color: var(--teinte); }
+  .demande:active { background: #ffffff1c; }
+  .suivi { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 48px; padding: 6px 4px 6px 18px;
+    font-size: 15px; line-height: 1.3; }
+  .suivi.attend { grid-template-columns: 12px 1fr auto; }
+  .suivi.attend::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--teinte);
+    animation: attend 1.2s ease-in-out infinite alternate; }
+  @keyframes attend { from { opacity: .3; } }
+  .suivi button { min-height: 44px; padding: 0 14px; color: var(--teinte); }
   .erreur { font-size: 15px; color: #ffb3b3; }
   .astuce { margin: 0 22px 14px; padding: 16px 18px; border-radius: 20px; background: var(--plan); font-size: 15px; }
   .astuce button { text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
@@ -296,8 +305,22 @@ function fiche(jeu) {
     erreurs[jeu.id] && creer("p", { className: "erreur", role: "alert", textContent: erreurs[jeu.id] }),
     creer("div", { className: "gestes" }, principal,
       jeu.versions.length > 0 && creer("button", { className: "leger", textContent: "Versions", disabled: occupe,
-        onclick: () => ouvrirFeuille(jeu.id, "versions") })));
+        onclick: () => ouvrirFeuille(jeu.id, "versions") })),
+    ligneDemande(jeu, occupe));
   e.dataset.id = jeu.id;
+  return e;
+}
+
+/* Sous les boutons : demander la dernière version au Mac, puis suivre la demande. */
+function ligneDemande(jeu, occupe) {
+  if (demande?.jeu !== jeu.id)
+    return creer("button", { className: "demande", textContent: "Demander la dernière version", disabled: occupe || demandeEnCours(),
+      onclick: () => demanderVersion(jeu.id) });
+  const attend = demandeEnCours();
+  const e = creer("div", { className: attend ? "suivi attend" : "suivi" }, creer("span", { textContent: texteDemande() }),
+    creer("button", { textContent: attend ? "Annuler" : "OK", ariaLabel: attend ? "Ne plus attendre cette demande" : "Fermer ce message",
+      onclick: () => noterDemande(null) }));
+  e.setAttribute("role", "status");
   return e;
 }
 
@@ -404,7 +427,8 @@ function afficher() {
   }
 
   // On ne redessine que si quelque chose a changé, pour ne pas gêner un geste en cours.
-  const rendu = JSON.stringify([jeux, lire("reportes", {}), installation && [installation.id, installation.numero], erreurs]);
+  const rendu = JSON.stringify([jeux, lire("reportes", {}), installation && [installation.id, installation.numero], erreurs,
+    demande && texteDemande()]);
   if (rendu === dernierRendu) return;
   dernierRendu = rendu;
   const place = $("jeux").scrollLeft;
@@ -611,8 +635,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) veri
 window.addEventListener("online", verifier);
 setInterval(() => { if (!document.hidden) verifier(); }, 120000);
 navigator.serviceWorker?.register("sw.js").catch(console.warn);
+</script>
+<script src="demandes.js"></script>
+<script>
 afficher();
 verifier();
+suivreDemande();
 </script>
 </body>
 </html>
