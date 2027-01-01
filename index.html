@@ -294,6 +294,9 @@ function miseAJour(jeu) {
   return lire("reportes", {})[jeu.id] === derniere.numero ? null : derniere;
 }
 
+/* Le jeu n'est pas fini : la version 19 s'affiche « 0.19 ». La 1.0 sera la vraie sortie. */
+const nomVersion = v => `0.${v.numero}`;
+
 function poids(v) {
   const moteurPresent = Object.values(lire("installes", {})).some(i => i.version.moteur === v.moteur);
   return octets(v.taille + (moteurPresent ? 0 : v.taille_moteur_gz));
@@ -308,7 +311,7 @@ function fiche(jeu) {
   const affiche = creer("div", { className: "affiche" }, affiches.get(jeu.id).toile,
     (!installee || enCours) && creer("div", { className: "voile" }),
     creer("div", { className: "texte" }, creer("h2", { textContent: jeu.nom }),
-      creer("p", { textContent: installee ? `Version ${installee.numero}` : "Nouveau jeu" })));
+      creer("p", { textContent: installee ? `Version ${nomVersion(installee)}` : "Nouveau jeu" })));
 
   const principal = enCours
     ? creer("button", { className: "plein avance", disabled: true, textContent: "Installation…" })
@@ -403,7 +406,7 @@ function remplirFeuille() {
   const v = jeu.versions[0];
   const contenu = feuille.contenu === "nouveautes" ? [
     creer("div", {}, creer("h2", { id: "feuille-titre", textContent: v.titre }),
-      creer("p", { className: "discret", textContent: `Version ${v.numero}, ${v.date}, ${poids(v)}` })),
+      creer("p", { className: "discret", textContent: `Version ${nomVersion(v)}, ${v.date}, ${poids(v)}` })),
     v.nouveautes.length && creer("ul", {}, ...v.nouveautes.map(t => creer("li", { textContent: t }))),
     creer("div", { className: "deux" },
       creer("button", { className: "leger", textContent: "Plus tard",
@@ -427,11 +430,11 @@ function ligneVersion(jeu, v, lancer) {
     titre.ariaExpanded = String(!liste.hidden);
     feuille.depliees[liste.hidden ? "delete" : "add"](v.numero);
   } }, creer("span", {}, creer("strong", { textContent: v.titre }),
-    creer("span", { className: "discret", textContent: `Version ${v.numero}, ${v.date}` })));
+    creer("span", { className: "discret", textContent: `Version ${nomVersion(v)}, ${v.date}` })));
   if (notes) titre.setAttribute("aria-controls", liste.id);
   return creer("div", { className: "version" }, titre,
     v.numero === jeu.installee?.numero ? creer("span", { className: "discret", textContent: "Installée" })
-      : creer("button", { className: "leger", textContent: "Installer", ariaLabel: `Installer la version ${v.numero}`,
+      : creer("button", { className: "leger", textContent: "Installer", ariaLabel: `Installer la version ${nomVersion(v)}`,
         onclick: () => lancer(v) }),
     liste);
 }
