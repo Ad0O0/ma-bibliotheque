@@ -67,9 +67,24 @@
   .gestes .leger { min-height: 58px; border-radius: 20px; }
   .demande { min-height: 48px; padding: 0 18px; border-radius: 16px; font-size: 16px; color: var(--teinte); }
   .demande:active { background: #ffffff1c; }
-  .avis { display: grid; place-content: center; min-height: 50px; border-radius: 20px; background: #ffffff1c; color: inherit;
-    font-weight: 700; text-decoration: none; }
-  .avis:active { background: #ffffff33; }
+  .avis { display: grid; place-content: center; min-height: 54px; border-radius: 20px; color: var(--encre); font-weight: 800;
+    text-decoration: none; background: linear-gradient(100deg, #ffd35c, #ff9f6b); transition: transform .15s; }
+  .avis:active { transform: scale(.97); }
+  /* Avant-première : ce que les testeurs voient ici, et à quoi servent leurs retours. */
+  .avant { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; flex: none; min-height: 64px;
+    margin: 0 22px; padding: 10px 18px; border-radius: 22px; text-align: left; color: #fff;
+    background: linear-gradient(100deg, #6a3df0, #b3309b 60%, #cf4436); transition: transform .15s; }
+  .avant:active { transform: scale(.98); }
+  .avant strong { display: block; font-size: 18px; font-weight: 800; }
+  .avant small { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; }
+  .avant i { width: 10px; height: 10px; border: solid; border-width: 0 3px 3px 0; transform: rotate(-45deg); }
+  .etapes { display: grid; gap: 12px; }
+  .etape { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; padding: 10px 14px;
+    border-radius: 20px; background: #ffffff14; }
+  .etape b { display: grid; place-content: center; width: 44px; height: 44px; border-radius: 15px; color: var(--encre);
+    font-size: 20px; font-weight: 900; background: var(--c); }
+  .etape strong { display: block; line-height: 1.25; }
+  .etape span span { font-size: 15px; line-height: 1.35; color: #e3e6f7; }
   .suivi { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 48px; padding: 6px 4px 6px 18px;
     font-size: 15px; line-height: 1.3; }
   .suivi.attend { grid-template-columns: 12px 1fr auto; }
@@ -189,6 +204,8 @@
       <h1>Bibliothèque</h1>
       <p id="etat" class="discret" role="status"></p>
     </header>
+    <button id="avant" class="avant"><span><strong>Avant-première</strong>
+      <small>Suis le jeu et fais-le évoluer</small></span><i aria-hidden="true"></i></button>
     <div id="jeux"></div>
     <p id="ajout" class="astuce" hidden>Pour l'avoir comme une vraie app : touche Partager, puis « Sur l'écran d'accueil ».
       Avant, <button id="vers-copier">copie ta clé</button>.</p>
@@ -353,6 +370,31 @@ function ouvrirFeuille(id, contenu) {
 }
 const fermerFeuille = () => $("feuille").close();
 
+/* Le mot d'accueil : ouvert tout seul une fois, puis par le bandeau « Avant-première ». */
+const ACCUEIL = [
+  ["#c9a6ff", "Découvre avant les autres", "Niveaux, personnages et dessins arrivent ici en premier. Tout peut encore changer."],
+  ["#6fd3ff", "Installe la dernière version", "Dès qu'une mise à jour est prête, elle s'affiche ici."],
+  ["#ffd35c", "Donne ton avis", "Un bug, une idée, un niveau trop dur ? Dis-le-nous."],
+  ["#7fe3a1", "Vois ce qui change", "Tes retours font évoluer le jeu. Regarde dans « Versions » ce que chaque mise à jour apporte."],
+];
+function ouvrirAccueil() {
+  ecrire("accueilVu", true);
+  feuille = { accueil: true };
+  $("feuille").firstElementChild.replaceChildren(
+    creer("div", {}, creer("h2", { id: "feuille-titre", textContent: "Bienvenue en avant-première" }),
+      creer("p", { className: "discret", textContent: "Ce jeu est encore en construction, et tu peux l'aider à grandir." })),
+    creer("div", { className: "etapes" }, ...ACCUEIL.map(([couleur, titre, texte], i) => {
+      const numero = creer("b", { textContent: i + 1, ariaHidden: "true" });
+      numero.style.setProperty("--c", couleur);
+      return creer("div", { className: "etape" }, numero,
+        creer("span", {}, creer("strong", { textContent: titre }), creer("span", { textContent: texte })));
+    })),
+    creer("button", { className: "plein", textContent: "C'est parti", onclick: fermerFeuille }));
+  $("feuille").showModal();
+  $("feuille").focus();
+  $("feuille").scrollTop = 0;
+}
+
 function remplirFeuille() {
   if (feuille?.asset) return remplirAsset();
   const jeu = feuille && listeJeux().find(j => j.id === feuille.id);
@@ -413,6 +455,7 @@ function afficher() {
   const jeux = listeJeux();
   $("ouverture").hidden = Boolean(cle);
   $("onglets").hidden = !cle;
+  $("avant").hidden = !jeux.length;
   for (const { id } of ONGLETS) $("page-" + id).hidden = !cle || id !== onglet;
   for (const b of $("onglets").children)
     b.dataset.id === onglet ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
@@ -447,6 +490,7 @@ function afficher() {
   $("jeux").scrollLeft = place;
   if (jeux.length && !jeux.some(j => j.id === jeuVu)) teinter(jeux[0].id);
   if ($("feuille").open) remplirFeuille();
+  else if (jeux.length && !partie && !lire("accueilVu", false)) ouvrirAccueil();
 }
 
 async function verifier() {
@@ -619,6 +663,7 @@ $("onglets").append(...ONGLETS.map(o => {
   b.append(o.nom);
   return b;
 }));
+$("avant").onclick = ouvrirAccueil;
 $("vers-copier").onclick = () => choisirOnglet("copier");
 
 for (const b of document.querySelectorAll(".copie")) b.onclick = async () => {
